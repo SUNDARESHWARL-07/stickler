@@ -177,7 +177,7 @@ The default output contains two keys:
 | `add_confidence_metrics` | `bool` | `False` | Adds a `confidence_metrics` dict with `overall`, `fields`, and `coverage` keys, using the configured metrics (AUROC by default). Auto-enables `document_field_comparisons` so the field-level join data is available. |
 | `add_bbox_metrics` | `bool` | `False` | Adds a `bbox_metrics` dict with `mean_ap`, `map_50`, `map_75`, per-field AP, and `coverage`, using bounding boxes from the `_bbox` rich-value key. Auto-enables `document_field_comparisons`. Single-document mAP is a sanity check; emits a warning recommending `BulkStructuredModelEvaluator` with `BBoxMAPAccumulator` for meaningful results. |
 | `bbox_iou_thresholds` | `float \| Iterable[float] \| None` | `None` | IoU threshold(s) for mAP. Defaults to the COCO range `(0.50, 0.55, ..., 0.95)`; pass a single float for a single-threshold `mean_ap` (equal to `map_50`). Only used when `add_bbox_metrics=True`. |
-| `evaluator_format` | `bool` | `False` | Restructures the output for bulk evaluation integration. See [Evaluator Format](#evaluator-format) below. |
+| `evaluator_format` | `bool` | `False` | Restructures the output into `overall` and `fields` metric dicts. This is not the input to the bulk reduce step; see [Evaluator Format](#evaluator-format) below. |
 
 ### Example with Detailed Metrics
 
@@ -340,7 +340,10 @@ Per-extension detail, default comparators by type, and a full production example
 
 ## Evaluator Format
 
-When you need output structured for bulk evaluation pipelines, pass `evaluator_format=True`. This restructures the result into a format optimized for aggregation.
+`evaluator_format=True` restructures the result into `overall` and `fields` metric dicts.
+
+!!! warning "Not the bulk reduce input"
+    `BulkStructuredModelEvaluator.update_from_comparison_result()` expects the output of `compare_with(include_confusion_matrix=True)`. An evaluator-format result is not rejected, but it accumulates empty metrics. See [Map/Reduce Evaluation](../../Advanced/map-reduce-evaluation.md).
 
 ```python
 result = ground_truth.compare_with(
@@ -386,8 +389,6 @@ Key differences from the default output:
 - Any other field's metrics are a conversion of its score, not counts: a score of at least 0.5 reads precision equal to the score and recall `1.0`, a lower one `0.0` for both. `customer_name` scores `0.0`, so reads `0.0`; a true positive at `0.94` would read precision `0.94`.
 - `confusion_matrix` is `{}` unless `include_confusion_matrix=True`.
 - `non_matches` is present only with `document_non_matches=True`, as in the default output. Read it with `result.get("non_matches")`: a missing key means the records were not collected, and `[]` means none were found.
-
-This format is what `BulkStructuredModelEvaluator` expects when aggregating results across many documents.
 
 ---
 
