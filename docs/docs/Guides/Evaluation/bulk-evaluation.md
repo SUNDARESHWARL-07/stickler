@@ -272,6 +272,7 @@ For confidence metrics to survive the JSONL round-trip:
 1. Predictions must be created via `from_json()` (not direct construction)
 2. Rich values must use the `_value`/`_confidence` convention
 3. `compare_with()` must be called with `document_field_comparisons=True`
+4. `compare_with()` must be called with `include_confusion_matrix=True`. Do not pass `evaluator_format=True` output: it is not rejected, but it accumulates empty metrics.
 
 When these conditions are met, `update_from_comparison_result()` produces identical confidence metrics to the direct `update()` path.
 
